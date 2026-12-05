@@ -27,49 +27,53 @@
         <h1>Générateur automatique de Fiches Techniques pour Ramery Génie Thermique Santé et Service</h1>
         <p>par Domitille Regnault</p>
 
-        <input type="file" id="fileInput" accept=".xlsx">
-        <label id="drop-area" for="fileInput">
-            <svg class="icone-envoi" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12" />
-            </svg>
-            <span>Glissez et déposez votre fichier Excel ici</span>
-            <span class="drop-action">ou cliquez pour le choisir</span>
-        </label>
+        <div class="zone-travail">
+            <input type="file" id="fileInput" accept=".xlsx">
+            <label id="drop-area" for="fileInput">
+                <svg class="icone-envoi" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12" />
+                </svg>
+                <span>Glissez et déposez votre fichier Excel ici</span>
+                <span class="drop-action">ou cliquez pour le choisir</span>
+            </label>
 
-        <div id="file-info" class="hidden">
-            <p>Fichier sélectionné : <span id="file-name"></span></p>
+            <div id="file-info" class="hidden">
+                <p>Fichier sélectionné : <span id="file-name"></span></p>
 
-            <fieldset id="choix-generation" class="choix-generation">
-                <legend>Que souhaitez-vous générer ?</legend>
-                <label><input type="radio" name="typeGeneration" value="ft"> Fiches techniques uniquement</label>
-                <label><input type="radio" name="typeGeneration" value="ndc"> Notes de calcul uniquement</label>
-                <label><input type="radio" name="typeGeneration" value="tout" checked> Les deux</label>
-            </fieldset>
+                <div class="zone-etape">
+                    <fieldset id="choix-generation" class="choix-generation">
+                        <legend>Que souhaitez-vous générer ?</legend>
+                        <label><input type="radio" name="typeGeneration" value="ft"> Fiches techniques uniquement</label>
+                        <label><input type="radio" name="typeGeneration" value="ndc"> Notes de calcul uniquement</label>
+                        <label><input type="radio" name="typeGeneration" value="tout" checked> Les deux</label>
+                    </fieldset>
 
-            <fieldset id="resultat-generation" class="choix-generation hidden" aria-live="polite">
-                <legend>Résultat de la génération</legend>
-                <table class="table-resultat">
-                    <thead>
-                        <tr><th>Document</th><th>Réussis</th><th>Échecs</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr id="ligne-ft"><td>Fiches techniques</td><td></td><td></td></tr>
-                        <tr id="ligne-ndc"><td>Notes de calcul</td><td></td><td></td></tr>
-                        <tr id="ligne-total"><td>Total</td><td></td><td></td></tr>
-                    </tbody>
-                </table>
-                <div id="detail-echecs" class="detail detail-erreur hidden">
-                    <span class="detail-titre"></span>
-                    <div class="detail-bulle"></div>
+                    <fieldset id="resultat-generation" class="choix-generation hidden" aria-live="polite">
+                        <legend>Résultat de la génération</legend>
+                        <table class="table-resultat">
+                            <thead>
+                                <tr><th>Document</th><th>Réussis</th><th>Échecs</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr id="ligne-ft"><td>Fiches techniques</td><td></td><td></td></tr>
+                                <tr id="ligne-ndc"><td>Notes de calcul</td><td></td><td></td></tr>
+                                <tr id="ligne-total"><td>Total</td><td></td><td></td></tr>
+                            </tbody>
+                        </table>
+                        <div id="detail-echecs" class="detail detail-erreur hidden">
+                            <span class="detail-titre"></span>
+                            <div class="detail-bulle"></div>
+                        </div>
+                        <div id="detail-doublons" class="detail hidden">
+                            <span class="detail-titre"></span>
+                            <div class="detail-bulle"></div>
+                        </div>
+                    </fieldset>
                 </div>
-                <div id="detail-doublons" class="detail hidden">
-                    <span class="detail-titre"></span>
-                    <div class="detail-bulle"></div>
-                </div>
-            </fieldset>
 
-            <button id="processBtn" class="btn-generate">Générer le ZIP</button>
-            <button type="button" id="btn-nouvelle" class="lien-nouvelle hidden">Nouvelle génération</button>
+                <button id="processBtn" class="btn-generate">Générer le ZIP</button>
+                <button type="button" id="btn-nouvelle" class="lien-nouvelle hidden">Revenir au choix des documents</button>
+            </div>
         </div>
 
         <div id="template-status" class="status-bar">
