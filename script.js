@@ -24,7 +24,7 @@ function estExcelValide(file) {
     const estExcel = file.name.toLowerCase().endsWith(extensionAttendue);
 
     if (!estExcel) {
-        alert(`❌ Erreur : Le fichier reçu est incorect.\n\nVeuillez déposer le fichier Excel "Liste plans NDC & Bordereaux & Planning" et retentez le coup !.`);
+        alert(`❌ Erreur : Le fichier reçu est incorrect.\n\nSeul le format .xlsx est accepté. Veuillez déposer le fichier Excel "Liste plans NDC & Bordereaux & Planning" et retenter le coup !`);
         return false;
     }
     return true;
