@@ -381,8 +381,21 @@ function analyserContenuExcel(data) {
  */
 async function genererStructureZip() {
     const projet = window.projetActif;
-    if (!projet || projet.fiches.length === 0) {
-        alert("Aucune fiche technique valide n'a été détectée.");
+    if (!projet) return;
+
+    // Choix de l'utilisateur : "ft", "ndc" ou "tout"
+    const choix = document.querySelector('input[name="typeGeneration"]:checked').value;
+    const fiches = choix !== "ndc" ? projet.fiches : [];
+    const notesCalcul = choix !== "ft" ? projet.notesCalcul : [];
+    const totalDocuments = fiches.length + notesCalcul.length;
+
+    if (totalDocuments === 0) {
+        const messages = {
+            ft: "Aucune fiche technique valide n'a été détectée.",
+            ndc: "Aucune note de calcul n'a été détectée.",
+            tout: "Aucune fiche technique ni note de calcul n'a été détectée."
+        };
+        alert(messages[choix]);
         return;
     }
 
@@ -393,16 +406,17 @@ async function genererStructureZip() {
 
     const zip = new JSZip();
 
+    // Les dossiers ne sont créés que s'ils vont recevoir des documents
+    const dossierNotesCalcul = notesCalcul.length > 0 ? zip.folder("3-Notes de calculs") : null;
     /** @const {string} Nom de la racine de l'archive */
-    const dossierNotesCalcul = zip.folder("3-Notes de calculs");
     const nomDossierRacine = "4-Matériels pour études";
-    const dossierRacine = zip.folder(nomDossierRacine);
+    const dossierRacine = fiches.length > 0 ? zip.folder(nomDossierRacine) : null;
 
-    for (let i = 0; i < projet.fiches.length; i++) {
-        const fiche = projet.fiches[i];
+    for (let i = 0; i < fiches.length; i++) {
+        const fiche = fiches[i];
 
         // Mise à jour de la barre de progression
-        const progression = ((i + 1) / projet.fiches.length) * 100;
+        const progression = ((i + 1) / totalDocuments) * 100;
         processBtn.style.backgroundSize = `${progression}% 100%`;
         processBtn.textContent = "Génération en cours...";
 
@@ -459,49 +473,52 @@ async function genererStructureZip() {
         await new Promise(resolve => setTimeout(resolve, 10));
     }
     // Génération du Word NDC
-    if (projet.notesCalcul && projet.notesCalcul.length > 0) {
-        for (let j = 0; j < projet.notesCalcul.length; j++) {
-            const ndc = projet.notesCalcul[j];
+    for (let j = 0; j < notesCalcul.length; j++) {
+        const ndc = notesCalcul[j];
 
-            // Nettoyage de la désignation :
-            const desigNdcNettoyee = ndc.designation
-                .replace(/^Spécification technique/gi, "")
-                .replace(/^Plan/gi, "")
-                .replace(/\s\s+/g, ' ')
-                .trim();
+        // Mise à jour de la barre de progression
+        const progression = ((fiches.length + j + 1) / totalDocuments) * 100;
+        processBtn.style.backgroundSize = `${progression}% 100%`;
+        processBtn.textContent = "Génération en cours...";
 
-            const nomFichierNdc = `${ndc.reference} - ${desigNdcNettoyee}`;
+        // Nettoyage de la désignation :
+        const desigNdcNettoyee = ndc.designation
+            .replace(/^Spécification technique/gi, "")
+            .replace(/^Plan/gi, "")
+            .replace(/\s\s+/g, ' ')
+            .trim();
 
-            // Préparation des données à injecter dans le template unique
-            const donneesNdC = {
-                numChantier: projet.numero,
-                nomProjet: projet.nom,
-                titreFiche: desigNdcNettoyee,
-                nomMateriel: desigNdcNettoyee,
-                complémentReference: "",
-                descriptifFiche: "",
-                reference: ndc.reference,
-                nomClient: projet.client,
-                adresseClient: projet.adresse,
-                numLot: projet.lot,
-                corpsEtat: projet.metier,
-                dateJour: projet.date
-            };
+        const nomFichierNdc = `${ndc.reference} - ${desigNdcNettoyee}`;
 
-            try {
-                // Génération du document Word via ta fonction générique
-                const outDocumentNdc = genererDocument(window.templateNDCBinaire, donneesNdC);
+        // Préparation des données à injecter dans le template unique
+        const donneesNdC = {
+            numChantier: projet.numero,
+            nomProjet: projet.nom,
+            titreFiche: desigNdcNettoyee,
+            nomMateriel: desigNdcNettoyee,
+            complémentReference: "",
+            descriptifFiche: "",
+            reference: ndc.reference,
+            nomClient: projet.client,
+            adresseClient: projet.adresse,
+            numLot: projet.lot,
+            corpsEtat: projet.metier,
+            dateJour: projet.date
+        };
 
-                // Enregistre dans le dossier "3-Notes de calculs"
-                dossierNotesCalcul.file(`${nomFichierNdc}.docx`, outDocumentNdc);
+        try {
+            // Génération du document Word via ta fonction générique
+            const outDocumentNdc = genererDocument(window.templateNDCBinaire, donneesNdC);
 
-                console.log(`🚀 Succès : Note de calcul générée pour ${nomFichierNdc}`);
-            } catch (erreur) {
-                console.error(`❌ Erreur de génération pour la NdC ${nomFichierNdc} :`, erreur);
-            }
+            // Enregistre dans le dossier "3-Notes de calculs"
+            dossierNotesCalcul.file(`${nomFichierNdc}.docx`, outDocumentNdc);
 
-            await new Promise(resolve => setTimeout(resolve, 5));
+            console.log(`🚀 Succès : Note de calcul générée pour ${nomFichierNdc}`);
+        } catch (erreur) {
+            console.error(`❌ Erreur de génération pour la NdC ${nomFichierNdc} :`, erreur);
         }
+
+        await new Promise(resolve => setTimeout(resolve, 5));
     }
 
     // Easter egg du vendredi =)
