@@ -10,7 +10,20 @@
 
 <body>
 
-    <div class="container">
+    <div id="ecran-acces" class="container hidden">
+        <h1>Accès au générateur</h1>
+        <form id="form-acces">
+            <label for="motDePasse">Mot de passe</label>
+            <div class="saisie-acces">
+                <input type="password" id="motDePasse" autocomplete="current-password">
+                <button type="button" id="btn-afficher">Afficher</button>
+            </div>
+            <button type="submit" id="btn-valider" class="btn-generate">Valider</button>
+        </form>
+        <p id="message-acces" role="alert"></p>
+    </div>
+
+    <div id="application" class="container hidden">
         <h1>Générateur automatique de Fiches Techniques pour Ramery Génie Thermique Santé et Service</h1>
         <p>par Domitille Regnault</p>
 

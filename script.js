@@ -7,66 +7,10 @@
  */
 import { resetInterfaceDepot, trouverConfigurationMateriel, genererDocument } from './utils.js';
 import { REFERENTIEL_MATERIEL } from './ressources.js';
+import { verifierAcces } from './acces.js';
 
-/** Configuration bootstrap */
-(function () {
-    const _0x5f21 = "UmFtZXJ5VFRTTA==";
-
-    // Limite d'essais : frein côté navigateur uniquement (contournable en effaçant les données du site)
-    const MAX_TENTATIVES = 5;
-    const DUREE_BLOCAGE_MS = 24 * 60 * 60 * 1000;
-    const CLE_TENTATIVES = '_session_tentatives';
-
-    if (localStorage.getItem('_session_id') === _0x5f21) return;
-
-    /** Lit le compteur d'échecs ; repart de zéro après 24 h ou si la donnée est illisible. */
-    function lireTentatives() {
-        try {
-            const suivi = JSON.parse(localStorage.getItem(CLE_TENTATIVES));
-            if (suivi && Date.now() - suivi.debut < DUREE_BLOCAGE_MS) return suivi;
-        } catch (erreur) {
-            // Donnée corrompue : on l'ignore
-        }
-        return { nombre: 0, debut: Date.now() };
-    }
-
-    /** Remplace la page par un message et interrompt l'application. */
-    function bloquerAcces(message) {
-        document.documentElement.innerHTML = "";
-        const paragraphe = document.createElement('p');
-        paragraphe.textContent = message;
-        document.documentElement.appendChild(paragraphe);
-        window.stop();
-        throw new Error();
-    }
-
-    let avertissement = "";
-
-    while (true) {
-        const suivi = lireTentatives();
-
-        if (suivi.nombre >= MAX_TENTATIVES) {
-            const reprise = new Date(suivi.debut + DUREE_BLOCAGE_MS).toLocaleString('fr-FR');
-            bloquerAcces(`Trop de tentatives. Réessayez à partir du ${reprise}.`);
-        }
-
-        const token = prompt(`${avertissement}Accès au serveur de génération - ID de session requis :`);
-
-        // Annulation ou saisie vide : non comptée comme un essai
-        if (!token) bloquerAcces("Accès non autorisé. Rechargez la page pour saisir l'ID de session.");
-
-        // btoa plante sur certains caractères (ex : emoji, €) : on les traite comme un essai raté
-        if (/^[\x00-\xFF]*$/.test(token) && btoa(token) === _0x5f21) {
-            localStorage.setItem('_session_id', _0x5f21);
-            localStorage.removeItem(CLE_TENTATIVES);
-            return;
-        }
-
-        suivi.nombre++;
-        localStorage.setItem(CLE_TENTATIVES, JSON.stringify(suivi));
-        avertissement = `ID incorrect. Essais restants : ${MAX_TENTATIVES - suivi.nombre}.\n\n`;
-    }
-})();
+// Le reste du module attend que l'accès soit validé
+await verifierAcces();
 
 
 
