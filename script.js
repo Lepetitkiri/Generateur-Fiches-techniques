@@ -546,6 +546,12 @@ async function genererStructureZip() {
     afficherBilan({ compteurs, echecs, doublons });
 
     processBtn.style.backgroundSize = "100% 100%";
+
+    // Le bouton "Terminé" reste cliquable : il ramène à la zone de dépôt
+    processBtn.disabled = false;
+    processBtn.dataset.termine = "oui";
+    processBtn.title = "Revenir au dépôt de fichier";
+
     if (echecs.length > 0) {
         processBtn.classList.add('termine-erreurs');
         processBtn.textContent = "Terminé avec erreurs";
@@ -567,6 +573,8 @@ async function genererStructureZip() {
 /** Remet le bouton de génération dans son état initial. */
 function reinitialiserBouton() {
     processBtn.disabled = false;
+    delete processBtn.dataset.termine;
+    processBtn.removeAttribute('title');
     processBtn.classList.remove('termine-erreurs');
     processBtn.textContent = "Générer le ZIP";
     processBtn.style.backgroundSize = "0% 100%";
@@ -593,7 +601,17 @@ async function finaliserExportZip(zip, nomFichier) {
 /** * EVENT LISTENERS
  * Liaison des actions utilisateur aux fonctions métier.
  */
-processBtn.addEventListener('click', traiterFichierExcel);
+processBtn.addEventListener('click', () => {
+    if (!processBtn.dataset.termine) {
+        traiterFichierExcel();
+        return;
+    }
+    // Génération terminée : retour au dépôt d'un nouveau fichier
+    masquerBilan();
+    reinitialiserBouton();
+    resetInterfaceDepot();
+    window.projetActif = null;
+});
 
 document.getElementById('btn-nouvelle').addEventListener('click', () => {
     masquerBilan();
