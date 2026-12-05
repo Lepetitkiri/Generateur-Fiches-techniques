@@ -5,7 +5,7 @@
  * d'un export Excel de suivi de plans.
  * ==============================================================================
  */
-import { resetInterfaceDepot, trouverConfigurationMateriel, genererDocument } from './utils.js';
+import { resetInterfaceDepot, trouverConfigurationMateriel, genererDocument, nomUnique, causeLisible, afficherBilan, masquerBilan } from './utils.js';
 import { REFERENTIEL_MATERIEL } from './ressources.js';
 import { verifierAcces } from './acces.js';
 
@@ -37,7 +37,7 @@ function estExcelValide(file) {
  * @type {ArrayBuffer|null}
  */
 window.templateFTBinaire = null; // Template Fiche technique
-window.templateNDCBianire = null; // Template Note de calcul
+window.templateNDCBinaire = null; // Template Note de calcul
 
 
 /**
@@ -383,6 +383,21 @@ async function genererStructureZip() {
         return;
     }
 
+    // Les modèles nécessaires doivent être chargés
+    if ((fiches.length > 0 && !window.templateFTBinaire) || (notesCalcul.length > 0 && !window.templateNDCBinaire)) {
+        alert("Les modèles Word ne sont pas chargés. Attendez quelques secondes ou rechargez la page.");
+        return;
+    }
+
+    const compteurs = {
+        ft: { demande: choix !== "ndc", reussis: 0, echecs: 0 },
+        ndc: { demande: choix !== "ft", reussis: 0, echecs: 0 }
+    };
+    const echecs = [];
+    const doublons = [];
+    const nomsFiches = new Set();
+    const nomsNdc = new Set();
+
     // Action sur le bouton
     processBtn.disabled = true;
     processBtn.textContent = "Initialisation...";
@@ -417,12 +432,11 @@ async function genererStructureZip() {
 
         // Creation de l'arborescence 
         /** @type {string} Nom du dossier de la fiche (Format: "REF Désignation") */
-        const nomDossierFiche = `${refCourte} ${desigNettoyee}`;
-
-        const folderFiche = dossierRacine.folder(nomDossierFiche);
-
-        folderFiche.folder("old");
-        const folderMaster = folderFiche.folder("master");
+        const nomVoulu = `${refCourte} ${desigNettoyee}`;
+        const nomDossierFiche = nomUnique(nomVoulu, nomsFiches);
+        if (nomDossierFiche !== nomVoulu) {
+            doublons.push({ type: "Fiche technique", reference: refCourte, designation: nomDossierFiche });
+        }
 
         // On cherche si le matériel est connu dans notre référentiel
         const infosMetier = trouverConfigurationMateriel(fiche.designation, REFERENTIEL_MATERIEL);
@@ -444,14 +458,21 @@ async function genererStructureZip() {
         };
 
         try {
+            const folderFiche = dossierRacine.folder(nomDossierFiche);
+            folderFiche.folder("old");
+            const folderMaster = folderFiche.folder("master");
+
             // Génération du Word ST
             const outDocument = genererDocument(window.templateFTBinaire, donneesFiche);
             folderMaster.file(`${nomDossierFiche}.docx`, outDocument);
 
+            compteurs.ft.reussis++;
             console.log(`🚀 Succès : Document généré pour ${nomDossierFiche}`);
 
         } catch (erreur) {
             console.error(`❌ Erreur de génération pour ${nomDossierFiche} :`, erreur);
+            compteurs.ft.echecs++;
+            echecs.push({ type: "Fiche technique", reference: refCourte, designation: desigNettoyee, cause: causeLisible(erreur) });
         }
 
         await new Promise(resolve => setTimeout(resolve, 10));
@@ -472,7 +493,11 @@ async function genererStructureZip() {
             .replace(/\s\s+/g, ' ')
             .trim();
 
-        const nomFichierNdc = `${ndc.reference} - ${desigNdcNettoyee}`;
+        const nomVoulu = `${ndc.reference} - ${desigNdcNettoyee}`;
+        const nomFichierNdc = nomUnique(nomVoulu, nomsNdc);
+        if (nomFichierNdc !== nomVoulu) {
+            doublons.push({ type: "Note de calcul", reference: ndc.reference, designation: nomFichierNdc });
+        }
 
         // Préparation des données à injecter dans le template unique
         const donneesNdC = {
@@ -497,12 +522,34 @@ async function genererStructureZip() {
             // Enregistre dans le dossier "3-Notes de calculs"
             dossierNotesCalcul.file(`${nomFichierNdc}.docx`, outDocumentNdc);
 
+            compteurs.ndc.reussis++;
             console.log(`🚀 Succès : Note de calcul générée pour ${nomFichierNdc}`);
         } catch (erreur) {
             console.error(`❌ Erreur de génération pour la NdC ${nomFichierNdc} :`, erreur);
+            compteurs.ndc.echecs++;
+            echecs.push({ type: "Note de calcul", reference: ndc.reference, designation: desigNdcNettoyee, cause: causeLisible(erreur) });
         }
 
         await new Promise(resolve => setTimeout(resolve, 5));
+    }
+
+    processBtn.textContent = "Compression du ZIP...";
+    try {
+        await finaliserExportZip(zip, "Dossier études");
+    } catch (erreur) {
+        console.error("❌ Erreur de compression du ZIP :", erreur);
+        alert("❌ Le ZIP n'a pas pu être créé. Réessayez.");
+        reinitialiserBouton();
+        return;
+    }
+
+    afficherBilan({ compteurs, echecs, doublons });
+
+    processBtn.style.backgroundSize = "100% 100%";
+    if (echecs.length > 0) {
+        processBtn.classList.add('termine-erreurs');
+        processBtn.textContent = "Terminé avec erreurs";
+        return;
     }
 
     // Easter egg du vendredi =)
@@ -510,19 +557,19 @@ async function genererStructureZip() {
     const jour = maintenant.getDay();
     const heure = maintenant.getHours();
 
-    processBtn.textContent = "Compression du ZIP...";
-    await finaliserExportZip(zip, "Dossier études");
     if (jour === 5 && heure >= 12) {
         processBtn.textContent = "✅ Terminé ! Bon weekend !";
     } else {
         processBtn.textContent = "✅ Terminé !";
     }
+}
 
-    setTimeout(() => {
-        processBtn.disabled = false;
-        processBtn.textContent = "Générer le ZIP";
-        processBtn.style.backgroundSize = "0% 100%";
-    }, 3000);
+/** Remet le bouton de génération dans son état initial. */
+function reinitialiserBouton() {
+    processBtn.disabled = false;
+    processBtn.classList.remove('termine-erreurs');
+    processBtn.textContent = "Générer le ZIP";
+    processBtn.style.backgroundSize = "0% 100%";
 }
 
 /**
@@ -547,6 +594,22 @@ async function finaliserExportZip(zip, nomFichier) {
  * Liaison des actions utilisateur aux fonctions métier.
  */
 processBtn.addEventListener('click', traiterFichierExcel);
+
+document.getElementById('btn-nouvelle').addEventListener('click', () => {
+    masquerBilan();
+    reinitialiserBouton();
+});
+
+// Ouverture des listes au clic (écrans tactiles) ; un clic ailleurs les referme
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('.detail').forEach(bloc => {
+        if (e.target.closest('.detail-titre')?.parentElement === bloc) {
+            bloc.classList.toggle('ouvert');
+        } else if (!bloc.contains(e.target)) {
+            bloc.classList.remove('ouvert');
+        }
+    });
+});
 
 // EASTER EGG : DÉTECTEUR D'ÉNERVEMENT
 let clicsRapides = 0;

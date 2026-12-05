@@ -92,6 +92,118 @@ h1 {
     cursor: pointer;
 }
 
+/* Bilan de génération */
+.table-resultat {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table-resultat th {
+    font-weight: normal;
+    color: #5f6f7d;
+}
+
+.table-resultat th,
+.table-resultat td {
+    padding: 3px 0;
+    text-align: right;
+}
+
+.table-resultat th:first-child,
+.table-resultat td:first-child {
+    text-align: left;
+}
+
+.table-resultat #ligne-total {
+    font-weight: 600;
+    border-top: 1px solid #c5d9e8;
+}
+
+.table-resultat td.en-echec {
+    color: #a32d2d;
+    font-weight: 600;
+}
+
+/* Liste affichée au survol ou au clic, par-dessus la page */
+.detail {
+    position: relative;
+    margin-top: 8px;
+}
+
+.detail-titre {
+    display: inline-block;
+    padding-bottom: 2px;
+    border-bottom: 1px dashed currentColor;
+    cursor: pointer;
+}
+
+.detail-erreur .detail-titre {
+    color: #a32d2d;
+    font-weight: 600;
+}
+
+.detail-bulle {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px 12px;
+    background: white;
+    border: 1px solid #c5d9e8;
+    border-radius: 8px;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+}
+
+.detail-erreur .detail-bulle {
+    border-color: #f09595;
+}
+
+.detail:hover .detail-bulle,
+.detail.ouvert .detail-bulle {
+    display: block;
+}
+
+.detail-element {
+    padding: 8px 0;
+}
+
+.detail-element + .detail-element {
+    border-top: 1px solid #eee;
+}
+
+.detail-element strong {
+    display: block;
+}
+
+.detail-cause {
+    display: block;
+    color: #a32d2d;
+}
+
+.btn-generate.termine-erreurs {
+    background-image: linear-gradient(to right, #e08a1e, #e08a1e);
+}
+
+.lien-nouvelle {
+    display: block;
+    margin: 10px auto 0;
+    border: none;
+    background: none;
+    color: #2471a3;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.lien-nouvelle.hidden {
+    display: none;
+}
+
 /* Choix des documents à générer */
 .choix-generation {
     border: 1px solid #c5d9e8;

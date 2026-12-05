@@ -36,14 +36,37 @@
         <div id="file-info" class="hidden">
             <p>Fichier sélectionné : <span id="file-name"></span></p>
 
-            <fieldset class="choix-generation">
+            <fieldset id="choix-generation" class="choix-generation">
                 <legend>Que souhaitez-vous générer ?</legend>
                 <label><input type="radio" name="typeGeneration" value="ft"> Fiches techniques uniquement</label>
                 <label><input type="radio" name="typeGeneration" value="ndc"> Notes de calcul uniquement</label>
                 <label><input type="radio" name="typeGeneration" value="tout" checked> Les deux</label>
             </fieldset>
 
+            <fieldset id="resultat-generation" class="choix-generation hidden" aria-live="polite">
+                <legend>Résultat de la génération</legend>
+                <table class="table-resultat">
+                    <thead>
+                        <tr><th>Document</th><th>Réussis</th><th>Échecs</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr id="ligne-ft"><td>Fiches techniques</td><td></td><td></td></tr>
+                        <tr id="ligne-ndc"><td>Notes de calcul</td><td></td><td></td></tr>
+                        <tr id="ligne-total"><td>Total</td><td></td><td></td></tr>
+                    </tbody>
+                </table>
+                <div id="detail-echecs" class="detail detail-erreur hidden">
+                    <span class="detail-titre"></span>
+                    <div class="detail-bulle"></div>
+                </div>
+                <div id="detail-doublons" class="detail hidden">
+                    <span class="detail-titre"></span>
+                    <div class="detail-bulle"></div>
+                </div>
+            </fieldset>
+
             <button id="processBtn" class="btn-generate">Générer le ZIP</button>
+            <button type="button" id="btn-nouvelle" class="lien-nouvelle hidden">Nouvelle génération</button>
         </div>
 
         <div id="template-status" class="status-bar">

@@ -96,3 +96,94 @@ export function genererDocument(templateBinaire, donnees) {
         throw errorDetails;
     }
 }
+
+
+/**
+ * Rend un nom unique en ajoutant (2), (3)... sans tenir compte de la casse (comme Windows).
+ * @param {string} nom
+ * @param {Set<string>} nomsUtilises - Noms déjà pris, complété par la fonction.
+ * @returns {string}
+ */
+export function nomUnique(nom, nomsUtilises) {
+    let candidat = nom;
+    for (let n = 2; nomsUtilises.has(candidat.toLowerCase()); n++) {
+        candidat = `${nom} (${n})`;
+    }
+    nomsUtilises.add(candidat.toLowerCase());
+    return candidat;
+}
+
+/**
+ * Traduit une erreur de génération en message lisible.
+ * @param {Object} erreur
+ * @returns {string}
+ */
+export function causeLisible(erreur) {
+    const erreurModele = erreur?.name === "TemplateError" || erreur?.properties?.errors;
+    return erreurModele ? "Balise incorrecte dans le modèle Word" : "Erreur pendant la création du document";
+}
+
+/** Remplit une liste repliée (titre + bulle) ; la masque si elle est vide. */
+function remplirDetail(id, titre, elements) {
+    const bloc = document.getElementById(id);
+    bloc.classList.toggle('hidden', elements.length === 0);
+    bloc.classList.remove('ouvert');
+    bloc.querySelector('.detail-titre').textContent = titre;
+
+    // textContent uniquement : les valeurs proviennent du fichier Excel
+    bloc.querySelector('.detail-bulle').replaceChildren(...elements.map(element => {
+        const div = document.createElement('div');
+        div.className = 'detail-element';
+        const entete = document.createElement('strong');
+        entete.textContent = [element.type, element.reference].filter(Boolean).join(' · ');
+        const designation = document.createElement('span');
+        designation.textContent = element.designation;
+        div.append(entete, designation);
+        if (element.cause) {
+            const cause = document.createElement('span');
+            cause.className = 'detail-cause';
+            cause.textContent = element.cause;
+            div.append(cause);
+        }
+        return div;
+    }));
+}
+
+/**
+ * Affiche le bilan à la place du choix des documents.
+ * @param {Object} bilan
+ * @param {{ft: {demande: boolean, reussis: number, echecs: number}, ndc: {demande: boolean, reussis: number, echecs: number}}} bilan.compteurs
+ * @param {Array<Object>} bilan.echecs
+ * @param {Array<Object>} bilan.doublons
+ */
+export function afficherBilan({ compteurs, echecs, doublons }) {
+    const remplirLigne = (id, reussis, nbEchecs) => {
+        const cellules = document.getElementById(id).cells;
+        cellules[1].textContent = reussis;
+        cellules[2].textContent = nbEchecs;
+        cellules[2].classList.toggle('en-echec', nbEchecs > 0);
+    };
+
+    for (const type of ['ft', 'ndc']) {
+        document.getElementById(`ligne-${type}`).classList.toggle('hidden', !compteurs[type].demande);
+        remplirLigne(`ligne-${type}`, compteurs[type].reussis, compteurs[type].echecs);
+    }
+    remplirLigne('ligne-total',
+        compteurs.ft.reussis + compteurs.ndc.reussis,
+        compteurs.ft.echecs + compteurs.ndc.echecs);
+
+    const pluriel = (n) => n > 1 ? "s" : "";
+    remplirDetail('detail-echecs', `⚠️ ${echecs.length} document${pluriel(echecs.length)} en échec`, echecs);
+    remplirDetail('detail-doublons', `${doublons.length} doublon${pluriel(doublons.length)} renommé${pluriel(doublons.length)}`, doublons);
+
+    document.getElementById('choix-generation').classList.add('hidden');
+    document.getElementById('resultat-generation').classList.remove('hidden');
+    document.getElementById('btn-nouvelle').classList.remove('hidden');
+}
+
+/** Réaffiche le choix des documents à la place du bilan. */
+export function masquerBilan() {
+    document.getElementById('choix-generation').classList.remove('hidden');
+    document.getElementById('resultat-generation').classList.add('hidden');
+    document.getElementById('btn-nouvelle').classList.add('hidden');
+}
