@@ -27,11 +27,14 @@
         <h1>Générateur automatique de Fiches Techniques pour Ramery Génie Thermique Santé et Service</h1>
         <p>par Domitille Regnault</p>
 
-        <div id="drop-area">
-            <p>Glissez et déposez votre fichier Excel ici ou</p>
-            <input type="file" id="fileInput" accept=".xlsx, .xls">
-            <label for="fileInput" class="button">Choisir un fichier</label>
-        </div>
+        <input type="file" id="fileInput" accept=".xlsx, .xls">
+        <label id="drop-area" for="fileInput">
+            <svg class="icone-envoi" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5 5 5M12 4v12" />
+            </svg>
+            <span>Glissez et déposez votre fichier Excel ici</span>
+            <span class="drop-action">ou cliquez pour le choisir</span>
+        </label>
 
         <div id="file-info" class="hidden">
             <p>Fichier sélectionné : <span id="file-name"></span></p>
